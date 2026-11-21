@@ -12,7 +12,7 @@ use sea_orm::{
 };
 
 #[derive(EnumIter, DeriveActiveEnum, Eq, PartialEq, Debug, Clone)]
-#[sea_orm(rs_type = "String", db_type = "String(Some(1))")]
+#[sea_orm(rs_type = "String", db_type = "String(StringLen::Max)")]
 pub enum EventType {
     #[sea_orm(string_value = "password_reset")]
     PasswordReset,
