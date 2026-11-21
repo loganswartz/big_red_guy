@@ -2,8 +2,7 @@ use std::collections::HashMap;
 
 use anyhow::Result;
 use regex::Regex;
-use tera::{from_value, Value as JsonValue};
-use tera::{Error, Function, Result as TeraResult};
+use tera::{Error, Function, Kwargs, State, TeraResult, Value as TeraValue};
 use url::form_urlencoded::byte_serialize;
 
 use crate::config::AppConfig;
@@ -15,7 +14,7 @@ pub fn frontend_url(path: &str, query: Option<HashMap<String, String>>) -> Resul
     // start with the protocol and hostname
     let mut uri = String::from("http");
     if config.https {
-        uri.push_str("s")
+        uri.push('s')
     }
     uri.push_str("://");
     uri.push_str(&config.hostname);
@@ -58,16 +57,22 @@ impl TeraUrlFor {
     }
 }
 
-impl Function for TeraUrlFor {
-    fn call(&self, args: &HashMap<String, JsonValue>) -> TeraResult<JsonValue> {
-        let value = args.get("path").cloned().map(from_value::<String>);
+impl Default for TeraUrlFor {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Function<TeraResult<TeraValue>> for TeraUrlFor {
+    fn call(&self, kwargs: Kwargs, _: &State) -> TeraResult<TeraValue> {
+        let value: Option<String> = kwargs.get("path")?;
         let Some(path) = value else {
-            return Err(Error::msg("Missing path argument"));
+            return Err(Error::message("Missing path argument"));
         };
 
-        match frontend_url(&path?.to_string(), None) {
-            Ok(url) => Ok(JsonValue::String(url)),
-            Err(e) => Err(Error::msg(e.to_string())),
+        match frontend_url(&path, None) {
+            Ok(url) => Ok(TeraValue::from(url)),
+            Err(e) => Err(Error::message(e.to_string())),
         }
     }
 
