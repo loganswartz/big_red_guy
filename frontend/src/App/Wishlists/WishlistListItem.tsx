@@ -87,7 +87,7 @@ export default function WishlistListItem(props: WishlistListItemProps) {
   const needed = item.quantity;
   const qtyFulfilled = (fulfillments ?? []).reduce(
     (sum, entry) => sum + entry.quantity,
-    0
+    0,
   );
   // finished if there's a set quantity needed AND that amount has been fulfilled
   // items with no quantity means there is no upper limit
@@ -144,7 +144,7 @@ export default function WishlistListItem(props: WishlistListItemProps) {
               )}
             </Box>
             <HStack spacing={1} justifyContent="center">
-              {!isFullyFulfilled && item.notes ? (
+              {item.notes ? (
                 <Popover>
                   <PopoverTrigger>
                     <FlexButton title="Notes" icon={<ChatIcon />} />
