@@ -21,35 +21,22 @@ pub enum Relation {
         on_update = "Cascade",
         on_delete = "Cascade"
     )]
-    Users,
-    #[sea_orm(has_many = "super::wishlist_item_list_assignments::Entity")]
-    WishlistItemListAssignments,
+    Owner,
+    #[sea_orm(has_many = "super::wishlist_items::Entity")]
+    WishlistItems,
     #[sea_orm(has_many = "super::wishlist_party_assignments::Entity")]
     WishlistPartyAssignments,
 }
 
 impl Related<super::users::Entity> for Entity {
     fn to() -> RelationDef {
-        Relation::Users.def()
-    }
-}
-
-impl Related<super::wishlist_item_list_assignments::Entity> for Entity {
-    fn to() -> RelationDef {
-        Relation::WishlistItemListAssignments.def()
+        Relation::Owner.def()
     }
 }
 
 impl Related<super::wishlist_items::Entity> for Entity {
     fn to() -> RelationDef {
-        super::wishlist_item_list_assignments::Relation::WishlistItems.def()
-    }
-    fn via() -> Option<RelationDef> {
-        Some(
-            super::wishlist_item_list_assignments::Relation::Wishlists
-                .def()
-                .rev(),
-        )
+        Relation::WishlistItems.def()
     }
 }
 

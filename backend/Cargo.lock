@@ -551,6 +551,7 @@ dependencies = [
  "base64 0.23.1",
  "constant_time_eq",
  "deadqueue",
+ "fractional_index",
  "lazy_static",
  "lettre",
  "migration",
@@ -1323,6 +1324,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
 dependencies = [
  "percent-encoding",
+]
+
+[[package]]
+name = "fractional_index"
+version = "2.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ce01fad85c73f947e62a39152c7b0f785af7f44859da36e421c42a3023bcbe3a"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
@@ -2174,6 +2184,7 @@ name = "migration"
 version = "0.1.0"
 dependencies = [
  "async-std",
+ "fractional_index",
  "sea-orm-migration",
 ]
 

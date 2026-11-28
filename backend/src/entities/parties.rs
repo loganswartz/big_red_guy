@@ -68,10 +68,7 @@ impl Linked for PartyToWishlistItems {
                 .def()
                 .rev(),
             super::wishlist_party_assignments::Relation::Wishlists.def(),
-            super::wishlist_item_list_assignments::Relation::Wishlists
-                .def()
-                .rev(),
-            super::wishlist_item_list_assignments::Relation::WishlistItems.def(),
+            super::wishlists::Relation::WishlistItems.def(),
         ]
     }
 }
@@ -88,10 +85,7 @@ impl Linked for PartyToWishlistItemFulfillments {
                 .def()
                 .rev(),
             super::wishlist_party_assignments::Relation::Wishlists.def(),
-            super::wishlist_item_list_assignments::Relation::Wishlists
-                .def()
-                .rev(),
-            super::wishlist_item_list_assignments::Relation::WishlistItems.def(),
+            super::wishlists::Relation::WishlistItems.def(),
             super::wishlist_item_user_fulfillments::Relation::WishlistItems
                 .def()
                 .rev(),

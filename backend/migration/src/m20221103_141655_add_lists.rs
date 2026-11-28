@@ -2,93 +2,63 @@ use sea_orm_migration::prelude::*;
 
 use crate::{
     m20220101_000001_create_user_table::Users, m20221102_220210_add_parties_table::Parties,
+    short_fk,
 };
 
 #[derive(DeriveMigrationName)]
 pub struct Migration;
 
-struct KeyManager {
-    wishlist_owner: String,
-    wishlist_items_owner: String,
-    wishlist_item_list_assignment_wishlist: String,
-    wishlist_item_list_assignment_items: String,
-    wishlist_item_user_fulfillment_user: String,
-    wishlist_item_user_fulfillment_items: String,
-    wishlist_party_assignment_party: String,
-    wishlist_party_assignment_wishlist: String,
-}
-
-impl KeyManager {
-    fn init() -> Self {
-        KeyManager {
-            wishlist_owner: Self::format(
-                &Wishlists::Table.to_string(),
-                &Wishlists::OwnerId.to_string(),
-                &Users::Table.to_string(),
-                &Users::Id.to_string(),
-            ),
-            wishlist_items_owner: Self::format(
-                &WishlistItems::Table.to_string(),
-                &WishlistItems::OwnerId.to_string(),
-                &Users::Table.to_string(),
-                &Users::Id.to_string(),
-            ),
-            wishlist_item_list_assignment_wishlist: Self::format(
-                &WishlistItemListAssignments::Table.to_string(),
-                &WishlistItemListAssignments::WishlistItemId.to_string(),
-                &Wishlists::Table.to_string(),
-                &Wishlists::Id.to_string(),
-            ),
-            wishlist_item_list_assignment_items: Self::format(
-                &WishlistItemListAssignments::Table.to_string(),
-                &WishlistItemListAssignments::WishlistItemId.to_string(),
-                &WishlistItems::Table.to_string(),
-                &WishlistItems::Id.to_string(),
-            ),
-            wishlist_item_user_fulfillment_user: Self::format(
-                &WishlistItemUserFulfillments::Table.to_string(),
-                &WishlistItemUserFulfillments::UserId.to_string(),
-                &Users::Table.to_string(),
-                &Users::Id.to_string(),
-            ),
-            wishlist_item_user_fulfillment_items: Self::format(
-                &WishlistItemUserFulfillments::Table.to_string(),
-                &WishlistItemUserFulfillments::WishlistItemId.to_string(),
-                &WishlistItems::Table.to_string(),
-                &WishlistItems::Id.to_string(),
-            ),
-            wishlist_party_assignment_wishlist: Self::format(
-                &WishlistPartyAssignments::Table.to_string(),
-                &WishlistPartyAssignments::WishlistId.to_string(),
-                &Wishlists::Table.to_string(),
-                &Wishlists::Id.to_string(),
-            ),
-            wishlist_party_assignment_party: Self::format(
-                &WishlistPartyAssignments::Table.to_string(),
-                &WishlistPartyAssignments::PartyId.to_string(),
-                &Parties::Table.to_string(),
-                &Parties::Id.to_string(),
-            ),
-        }
-    }
-
-    fn format(
-        local_table: &str,
-        local_key: &str,
-        foreign_table: &str,
-        foreign_key: &str,
-    ) -> String {
-        format!(
-            "FK_{}_{}_{}_{}",
-            local_table, local_key, foreign_table, foreign_key
-        )
-    }
-}
-
 #[async_trait::async_trait]
 impl MigrationTrait for Migration {
     async fn up(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        let keys = KeyManager::init();
+        let fk_wishlist_owner = short_fk(
+            Wishlists::Table,
+            Wishlists::OwnerId,
+            Users::Table,
+            Users::Id,
+        );
+        let fk_wishlist_items_owner = short_fk(
+            WishlistItems::Table,
+            WishlistItems::OwnerId,
+            Users::Table,
+            Users::Id,
+        );
+        let fk_wishlist_item_list_assignment_wishlist = short_fk(
+            WishlistItemListAssignments::Table,
+            WishlistItemListAssignments::WishlistId,
+            Wishlists::Table,
+            Wishlists::Id,
+        );
+        let fk_wishlist_item_list_assignment_items = short_fk(
+            WishlistItemListAssignments::Table,
+            WishlistItemListAssignments::WishlistItemId,
+            WishlistItems::Table,
+            WishlistItems::Id,
+        );
+        let fk_wishlist_item_user_fulfillment_user = short_fk(
+            WishlistItemUserFulfillments::Table,
+            WishlistItemUserFulfillments::UserId,
+            Users::Table,
+            Users::Id,
+        );
+        let fk_wishlist_item_user_fulfillment_items = short_fk(
+            WishlistItemUserFulfillments::Table,
+            WishlistItemUserFulfillments::WishlistItemId,
+            WishlistItems::Table,
+            WishlistItems::Id,
+        );
+        let fk_wishlist_party_assignment_wishlist = short_fk(
+            WishlistPartyAssignments::Table,
+            WishlistPartyAssignments::WishlistId,
+            Wishlists::Table,
+            Wishlists::Id,
+        );
+        let fk_wishlist_party_assignment_party = short_fk(
+            WishlistPartyAssignments::Table,
+            WishlistPartyAssignments::PartyId,
+            Parties::Table,
+            Parties::Id,
+        );
 
         manager
             .create_table(
@@ -105,7 +75,7 @@ impl MigrationTrait for Migration {
                     .col(ColumnDef::new(Wishlists::OwnerId).big_unsigned().not_null())
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_owner)
+                            .name(fk_wishlist_owner)
                             .from(Wishlists::Table, Wishlists::OwnerId)
                             .to(Users::Table, Users::Id)
                             .on_delete(ForeignKeyAction::Cascade)
@@ -135,7 +105,7 @@ impl MigrationTrait for Migration {
                     )
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_items_owner)
+                            .name(fk_wishlist_items_owner)
                             .from(WishlistItems::Table, WishlistItems::OwnerId)
                             .to(Users::Table, Users::Id)
                             .on_delete(ForeignKeyAction::Cascade)
@@ -161,7 +131,7 @@ impl MigrationTrait for Migration {
                     )
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_item_list_assignment_wishlist)
+                            .name(fk_wishlist_item_list_assignment_wishlist)
                             .from(
                                 WishlistItemListAssignments::Table,
                                 WishlistItemListAssignments::WishlistId,
@@ -177,7 +147,7 @@ impl MigrationTrait for Migration {
                     )
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_item_list_assignment_items)
+                            .name(fk_wishlist_item_list_assignment_items)
                             .from(
                                 WishlistItemListAssignments::Table,
                                 WishlistItemListAssignments::WishlistItemId,
@@ -214,7 +184,7 @@ impl MigrationTrait for Migration {
                     )
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_item_user_fulfillment_user)
+                            .name(fk_wishlist_item_user_fulfillment_user)
                             .from(
                                 WishlistItemUserFulfillments::Table,
                                 WishlistItemUserFulfillments::UserId,
@@ -230,7 +200,7 @@ impl MigrationTrait for Migration {
                     )
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_item_user_fulfillment_items)
+                            .name(fk_wishlist_item_user_fulfillment_items)
                             .from(
                                 WishlistItemUserFulfillments::Table,
                                 WishlistItemUserFulfillments::WishlistItemId,
@@ -260,7 +230,7 @@ impl MigrationTrait for Migration {
                     )
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_party_assignment_wishlist)
+                            .name(fk_wishlist_party_assignment_wishlist)
                             .from(
                                 WishlistPartyAssignments::Table,
                                 WishlistPartyAssignments::WishlistId,
@@ -276,7 +246,7 @@ impl MigrationTrait for Migration {
                     )
                     .foreign_key(
                         sea_query::ForeignKey::create()
-                            .name(&keys.wishlist_party_assignment_party)
+                            .name(fk_wishlist_party_assignment_party)
                             .from(
                                 WishlistPartyAssignments::Table,
                                 WishlistPartyAssignments::PartyId,
@@ -298,12 +268,59 @@ impl MigrationTrait for Migration {
     }
 
     async fn down(&self, manager: &SchemaManager) -> Result<(), DbErr> {
-        let keys = KeyManager::init();
+        let wishlist_owner = short_fk(
+            Wishlists::Table,
+            Wishlists::OwnerId,
+            Users::Table,
+            Users::Id,
+        );
+        let wishlist_items_owner = short_fk(
+            WishlistItems::Table,
+            WishlistItems::OwnerId,
+            Users::Table,
+            Users::Id,
+        );
+        let wishlist_item_list_assignment_wishlist = short_fk(
+            WishlistItemListAssignments::Table,
+            WishlistItemListAssignments::WishlistId,
+            Wishlists::Table,
+            Wishlists::Id,
+        );
+        let wishlist_item_list_assignment_items = short_fk(
+            WishlistItemListAssignments::Table,
+            WishlistItemListAssignments::WishlistItemId,
+            WishlistItems::Table,
+            WishlistItems::Id,
+        );
+        let wishlist_item_user_fulfillment_user = short_fk(
+            WishlistItemUserFulfillments::Table,
+            WishlistItemUserFulfillments::UserId,
+            Users::Table,
+            Users::Id,
+        );
+        let wishlist_item_user_fulfillment_items = short_fk(
+            WishlistItemUserFulfillments::Table,
+            WishlistItemUserFulfillments::WishlistItemId,
+            WishlistItems::Table,
+            WishlistItems::Id,
+        );
+        let wishlist_party_assignment_wishlist = short_fk(
+            WishlistPartyAssignments::Table,
+            WishlistPartyAssignments::WishlistId,
+            Wishlists::Table,
+            Wishlists::Id,
+        );
+        let wishlist_party_assignment_party = short_fk(
+            WishlistPartyAssignments::Table,
+            WishlistPartyAssignments::PartyId,
+            Parties::Table,
+            Parties::Id,
+        );
 
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_owner)
+                    .name(wishlist_owner)
                     .to_owned(),
             )
             .await?;
@@ -311,7 +328,7 @@ impl MigrationTrait for Migration {
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_items_owner)
+                    .name(wishlist_items_owner)
                     .to_owned(),
             )
             .await?;
@@ -319,7 +336,7 @@ impl MigrationTrait for Migration {
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_item_list_assignment_wishlist)
+                    .name(wishlist_item_list_assignment_wishlist)
                     .to_owned(),
             )
             .await?;
@@ -327,7 +344,7 @@ impl MigrationTrait for Migration {
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_item_list_assignment_items)
+                    .name(wishlist_item_list_assignment_items)
                     .to_owned(),
             )
             .await?;
@@ -335,7 +352,7 @@ impl MigrationTrait for Migration {
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_item_user_fulfillment_user)
+                    .name(wishlist_item_user_fulfillment_user)
                     .to_owned(),
             )
             .await?;
@@ -343,7 +360,7 @@ impl MigrationTrait for Migration {
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_item_user_fulfillment_items)
+                    .name(wishlist_item_user_fulfillment_items)
                     .to_owned(),
             )
             .await?;
@@ -351,7 +368,7 @@ impl MigrationTrait for Migration {
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_party_assignment_wishlist)
+                    .name(wishlist_party_assignment_wishlist)
                     .to_owned(),
             )
             .await?;
@@ -359,7 +376,7 @@ impl MigrationTrait for Migration {
         manager
             .drop_foreign_key(
                 sea_query::ForeignKey::drop()
-                    .name(&keys.wishlist_party_assignment_party)
+                    .name(wishlist_party_assignment_party)
                     .to_owned(),
             )
             .await?;

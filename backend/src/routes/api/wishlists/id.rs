@@ -16,14 +16,14 @@ pub async fn find_wishlist(
     db: &DatabaseConnection,
     user: users::Model,
 ) -> Option<wishlists::Model> {
-    match wishlists::Entity::find_by_id(id)
+    let list = wishlists::Entity::find_by_id(id)
         .filter(wishlists::Column::OwnerId.eq(user.id))
         .one(db)
         .await
-    {
-        Ok(Some(list)) => Some(list),
-        _ => None,
-    }
+        .ok()
+        .flatten()?;
+
+    Some(list)
 }
 
 #[get("/wishlists/<id>")]

@@ -10,6 +10,7 @@ path = "src/lib.rs"
 
 [dependencies]
 async-std = { version = "^1", features = ["attributes", "tokio1"] }
+fractional_index = "2.0.2"
 
 [dependencies.sea-orm-migration]
 version = "^2"

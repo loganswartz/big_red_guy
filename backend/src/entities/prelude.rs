@@ -5,7 +5,6 @@ pub use super::party_memberships::Entity as PartyMemberships;
 pub use super::settings::Entity as Setting;
 pub use super::transactional_events::Entity as TransactionalEvents;
 pub use super::users::Entity as Users;
-pub use super::wishlist_item_list_assignments::Entity as WishlistItemListAssignments;
 pub use super::wishlist_item_user_fulfillments::Entity as WishlistItemUserFulfillments;
 pub use super::wishlist_items::Entity as WishlistItems;
 pub use super::wishlist_party_assignments::Entity as WishlistPartyAssignments;

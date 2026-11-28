@@ -6,7 +6,7 @@ use rocket::{
     serde::json::Json,
 };
 use rocket_db_pools::Connection;
-use sea_orm::{entity::prelude::*, ActiveValue::NotSet, Set, TryIntoModel};
+use sea_orm::{ActiveValue::NotSet, Set, TryIntoModel, entity::prelude::*};
 use serde::Deserialize;
 
 use crate::bail_msg;
@@ -50,6 +50,7 @@ pub async fn put(
         url: Set(form.url.map(|value| value.to_owned())),
         quantity: Set(form.quantity),
         owner_id: Set(user.id),
+        ..Default::default()
     };
 
     let item = item.save(&*db).await?;
