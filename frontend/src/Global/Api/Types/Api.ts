@@ -24,6 +24,7 @@ export interface Wishlist {
 export type WishlistItem = {
   id: number;
   owner_id: number;
+  index: string;
   name: string;
   notes?: string;
   url?: string;

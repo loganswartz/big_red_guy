@@ -6,12 +6,11 @@ import {
   AccordionPanel,
   Heading,
   HStack,
-  List,
   Text,
 } from "@chakra-ui/react";
-import { User, WishlistWithItems } from "../../../Global/Api/Types/Api";
+import { WishlistWithItems } from "../../../Global/Api/Types/Api";
 import { GroupedFulfillments } from "../../../Global/Helpers/FulfillmentHelpers";
-import WishlistListItem from "../../Wishlists/WishlistListItem";
+import WishlistItemsCollection from "../../Wishlists/WishlistItemsCollection";
 
 export function ListsAccordion(props: ListsAccordionProps) {
   const { lists, fulfillments, refetch, fulfillmentsRefetch } = props;
@@ -34,17 +33,12 @@ export function ListsAccordion(props: ListsAccordionProps) {
             </AccordionButton>
           </Heading>
           <AccordionPanel pb={4}>
-            <List spacing={1}>
-              {items.map((item) => (
-                <WishlistListItem
-                  key={item.id}
-                  item={item}
-                  fulfillments={fulfillments[item.id]}
-                  fulfillmentsRefetch={fulfillmentsRefetch}
-                  refetch={refetch}
-                />
-              ))}
-            </List>
+            <WishlistItemsCollection
+              items={items}
+              fulfillments={fulfillments}
+              fulfillmentsRefetch={fulfillmentsRefetch}
+              refetch={refetch}
+            />
           </AccordionPanel>
         </AccordionItem>
       ))}
@@ -53,7 +47,6 @@ export function ListsAccordion(props: ListsAccordionProps) {
 }
 
 export interface ListsAccordionProps {
-  user: User;
   lists: WishlistWithItems[];
   fulfillments: GroupedFulfillments;
   refetch?: () => void;

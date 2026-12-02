@@ -17,6 +17,8 @@ import PartiesIndex from "./App/Parties/PartiesIndex";
 import ThemeColorHelper from "./Global/ThemeColorHelper";
 import { HelmetProvider } from "react-helmet-async";
 import Settings from "./App/Settings";
+import { DndProvider } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
 
 const client = new QueryClient();
 
@@ -92,7 +94,9 @@ function App() {
       <ChakraProvider theme={theme}>
         <ThemeColorHelper />
         <QueryClientProvider client={client}>
-          <RouterProvider router={router} />
+          <DndProvider backend={HTML5Backend}>
+            <RouterProvider router={router} />
+          </DndProvider>
         </QueryClientProvider>
       </ChakraProvider>
     </HelmetProvider>

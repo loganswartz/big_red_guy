@@ -1,10 +1,9 @@
 import {
   Card,
   CardBody,
-  CardFooter,
   CardHeader,
   Center,
-  Divider,
+  CircularProgress,
   Heading,
   HStack,
   IconButton,
@@ -37,9 +36,11 @@ export default function ViewParty() {
   const { data: me } = useCurrentUser();
   const { data: party, isInitialLoading, refetch: refetchParty } = useParty(id);
   const { data: lists, refetch: refetchLists } = usePartyLists(id);
-  const { data: users } = usePartyMembers(id);
+  const { data: members, isInitialLoading: membersLoading } =
+    usePartyMembers(id);
   const { data: fulfillments, refetch: refetchFulfillments } =
     usePartyFulfillments(id);
+  const cardBg = useColorModeValue("gray.200", "gray.700");
 
   if (isInitialLoading) {
     return <Loading />;
@@ -48,17 +49,15 @@ export default function ViewParty() {
   }
 
   const wishlists = lists ?? [];
-  const members = users ?? [];
-  const memberLists = members.map(
+  const memberLists = (members ?? []).map(
     (user) =>
       [
         user,
         wishlists.filter((list) => list.wishlist.owner_id === user.id),
-      ] as [User, WishlistWithItems[]]
+      ] as [User, WishlistWithItems[]],
   );
 
   const groupedFulfillments = groupFulfillments(fulfillments ?? []);
-  const cardBg = useColorModeValue("gray.200", "gray.700");
 
   return (
     <>
@@ -93,31 +92,36 @@ export default function ViewParty() {
           </HStack>
         </VStack>
         <SimpleGrid minChildWidth="min(400px, 100%)" width="100%" spacing={3}>
-          {memberLists.map(([user, lists]) => (
-            <Card variant="outline" background={cardBg} key={user.id}>
-              <CardHeader>
-                <HStack spacing={2}>
-                  <UserAvatar user={user} size="sm" />
-                  <Text size="md">{user.name}</Text>
-                </HStack>
-              </CardHeader>
-              <CardBody px={0}>
-                {lists.length === 0 ? (
-                  <Center>
-                    <i>{user.name} hasn't added any lists yet.</i>
-                  </Center>
-                ) : (
-                  <ListsAccordion
-                    user={user}
-                    lists={lists}
-                    fulfillments={groupedFulfillments}
-                    refetch={refetchLists}
-                    fulfillmentsRefetch={refetchFulfillments}
-                  />
-                )}
-              </CardBody>
-            </Card>
-          ))}
+          {membersLoading ? (
+            <Center>
+              <CircularProgress isIndeterminate />
+            </Center>
+          ) : (
+            memberLists.map(([user, lists]) => (
+              <Card variant="outline" background={cardBg} key={user.id}>
+                <CardHeader>
+                  <HStack spacing={2}>
+                    <UserAvatar user={user} size="sm" />
+                    <Text size="md">{user.name}</Text>
+                  </HStack>
+                </CardHeader>
+                <CardBody px={0}>
+                  {lists.length === 0 ? (
+                    <Center>
+                      <i>{user.name} hasn't assigned any lists yet.</i>
+                    </Center>
+                  ) : (
+                    <ListsAccordion
+                      lists={lists}
+                      fulfillments={groupedFulfillments}
+                      refetch={refetchLists}
+                      fulfillmentsRefetch={refetchFulfillments}
+                    />
+                  )}
+                </CardBody>
+              </Card>
+            ))
+          )}
         </SimpleGrid>
       </VStack>
     </>

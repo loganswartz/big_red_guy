@@ -1,199 +1,142 @@
 import {
-  ChatIcon,
-  CheckCircleIcon,
-  DeleteIcon,
-  ExternalLinkIcon,
-} from "@chakra-ui/icons";
-import {
   HStack,
-  Tag,
-  Link,
-  useToast,
-  IconButton,
-  Text,
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-  PopoverArrow,
-  PopoverBody,
-  ListIcon,
-  Box,
   Flex,
   VStack,
   ListItem,
   useColorModeValue,
 } from "@chakra-ui/react";
-import EditButton from "../../Components/EditButton";
-import useDeleteWishlistItem from "../../Global/Api/Mutations/Wishlists/useDeleteWishlistItem";
-import useEditWishlistItem, {
-  EditWishlistItemInput,
-} from "../../Global/Api/Mutations/Wishlists/useEditWishlistItem";
-import useCurrentUser from "../../Global/Api/Queries/useCurrentUser";
 import { Fulfillment, WishlistItem } from "../../Global/Api/Types/Api";
-import useModalState from "../../Global/Helpers/ModalHelper";
-import WishlistItemModal from "./Components/WishlistItemModal";
-import FulfillItemButton from "./Components/FulfillItemButton";
-import DashedCircleIcon from "../../Components/DashedCircleIcon";
-import FlexButton from "../../Components/FlexButton";
-import ViewFulfillmentsModal from "./Components/ViewFulfillmentsModal";
-import ConfirmationModal from "./Components/ConfirmDeleteModal";
+import FulfillmentIndicator from "./FulfillmentIndicator";
+import WishlistListItemBody from "./WishlistListItemBody";
+import { DragHandleIcon } from "@chakra-ui/icons";
+import { useDrag, useDrop } from "react-dnd";
+import type { XYCoord } from "react-dnd";
+import type { Identifier } from "dnd-core";
+import { useRef } from "react";
+import { DragTypes } from "./DragTypes";
+import useReorderWishlistItem from "../../Global/Api/Mutations/Wishlists/useReorderWishlistItem";
+import useCurrentUser from "../../Global/Api/Queries/useCurrentUser";
+
+interface DragItem {
+  index: number;
+  id: string;
+  type: string;
+}
 
 export default function WishlistListItem(props: WishlistListItemProps) {
-  const { item, fulfillments, refetch, fulfillmentsRefetch } = props;
+  const { item, fulfillments, refetch, fulfillmentsRefetch, moveCard, index } =
+    props;
 
-  const [editModalOpen, editModel] = useModalState();
-  const [fulfillmentModalOpen, fulfillmentModal] = useModalState();
-  const [deleteModalOpen, deleteModal] = useModalState();
-  const { data: me } = useCurrentUser();
-  const { mutateAsync: editItem } = useEditWishlistItem(item.id);
-  const { mutateAsync: deleteItem } = useDeleteWishlistItem(item.id);
-  const toast = useToast();
+  const { mutateAsync: reorderItem } = useReorderWishlistItem(item.id, index);
+  const { data: user } = useCurrentUser();
+  const isOwnCard = item.owner_id === user?.id;
 
-  const canEdit = me?.id === item.owner_id;
-  const censored = canEdit;
+  const ref = useRef<HTMLLIElement>(null);
+  const [{ handlerId }, drop] = useDrop<
+    DragItem,
+    void,
+    { handlerId: Identifier | null }
+  >({
+    accept: DragTypes.WISHLIST_ITEM,
+    collect(monitor) {
+      return {
+        handlerId: monitor.getHandlerId(),
+      };
+    },
+    drop(dragItem) {
+      reorderItem({ data: { id: dragItem.id, index } }).then(refetch);
+    },
+    hover(item: DragItem, monitor) {
+      if (!ref.current) {
+        return;
+      }
+      const dragIndex = item.index;
+      const hoverIndex = index;
 
-  async function onEdit(data: EditWishlistItemInput) {
-    try {
-      await editItem({ data });
-      refetch?.();
-      toast({
-        description: `Successfully updated "${item.name}"!`,
-      });
-    } catch (e: any) {
-      toast({
-        status: "error",
-        title: "Failed to update item.",
-        description: e.toString(),
-      });
-    }
-  }
+      // Don't replace items with themselves
+      if (dragIndex === hoverIndex) {
+        return;
+      }
 
-  async function onDelete() {
-    try {
-      await deleteItem({});
-      refetch?.();
-      toast({
-        description: `Successfully deleted "${item.name}"!`,
-      });
-    } catch (e: any) {
-      toast({
-        status: "error",
-        title: "Failed to delete item.",
-        description: e.toString(),
-      });
-    }
-  }
+      // Determine rectangle on screen
+      const hoverBoundingRect = ref.current?.getBoundingClientRect();
 
-  const needed = item.quantity;
-  const qtyFulfilled = (fulfillments ?? []).reduce(
-    (sum, entry) => sum + entry.quantity,
-    0,
-  );
-  // finished if there's a set quantity needed AND that amount has been fulfilled
-  // items with no quantity means there is no upper limit
-  const isFullyFulfilled = needed && qtyFulfilled >= needed;
+      // Get vertical middle
+      const hoverMiddleY =
+        (hoverBoundingRect.bottom - hoverBoundingRect.top) / 2;
 
-  function getTagColor() {
-    if (isFullyFulfilled) {
-      return "green";
-    } else if (qtyFulfilled > 0) {
-      return "yellow";
-    } else {
-      return "red";
-    }
-  }
+      // Determine mouse position
+      const clientOffset = monitor.getClientOffset();
+
+      // Get pixels to the top
+      const hoverClientY = (clientOffset as XYCoord).y - hoverBoundingRect.top;
+
+      // Only perform the move when the mouse has crossed half of the items height
+      // When dragging downwards, only move when the cursor is below 50%
+      // When dragging upwards, only move when the cursor is above 50%
+
+      // Dragging downwards
+      if (dragIndex < hoverIndex && hoverClientY < hoverMiddleY) {
+        return;
+      }
+
+      // Dragging upwards
+      if (dragIndex > hoverIndex && hoverClientY > hoverMiddleY) {
+        return;
+      }
+
+      // Time to actually perform the action
+      moveCard(dragIndex, hoverIndex);
+
+      // Note: we're mutating the monitor item here!
+      // Generally it's better to avoid mutations,
+      // but it's good here for the sake of performance
+      // to avoid expensive index searches.
+      item.index = hoverIndex;
+    },
+  });
+
+  const [{ isDragging }, drag] = useDrag({
+    type: DragTypes.WISHLIST_ITEM,
+    item: () => {
+      return { id: item.id, index };
+    },
+    collect: (monitor: any) => ({
+      isDragging: monitor.isDragging(),
+    }),
+    canDrag: () => isOwnCard,
+  });
+
+  const opacity = isDragging ? 0 : 1;
+  drag(drop(ref));
 
   const itemBg = useColorModeValue("gray.100", "gray.600");
-
   return (
-    <ListItem p={2} borderRadius={4} background={itemBg}>
+    <ListItem
+      ref={ref}
+      p={2}
+      borderRadius={4}
+      background={itemBg}
+      opacity={opacity}
+      data-handler-id={handlerId}
+    >
       <Flex alignItems="center" flexGrow={1}>
         <HStack spacing={2} flexGrow={1}>
+          <FulfillmentIndicator
+            item={item}
+            fulfillments={fulfillments}
+            fulfillmentsRefetch={fulfillmentsRefetch}
+          />
+          <WishlistListItemBody
+            item={item}
+            fulfillments={fulfillments}
+            refetch={refetch}
+            fulfillmentsRefetch={fulfillmentsRefetch}
+          />
           <VStack alignItems="center" spacing={1}>
-            <ListIcon
-              {...(isFullyFulfilled
-                ? {
-                    as: CheckCircleIcon,
-                    color: "green.500",
-                  }
-                : {
-                    color: "gray.500",
-                    as: DashedCircleIcon,
-                  })}
-              m={0}
-            />
-            <Tag
-              borderRadius="full"
-              colorScheme={getTagColor()}
-              minWidth="max-content"
-              userSelect="none"
-              cursor={censored ? undefined : "pointer"}
-              onClick={censored ? undefined : fulfillmentModal.open}
-            >
-              {censored ? "?" : qtyFulfilled} / {needed ?? "∞"}
-            </Tag>
-          </VStack>
-          <VStack spacing={1} flexGrow={1} alignItems="center">
-            <Box maxWidth="fit-content">
-              {item.url ? (
-                <Link href={item.url} isExternal overflowWrap="anywhere">
-                  {item.name} <ExternalLinkIcon />
-                </Link>
-              ) : (
-                <Text overflowWrap="anywhere">{item.name}</Text>
-              )}
-            </Box>
-            <HStack spacing={1} justifyContent="center">
-              {item.notes ? (
-                <Popover>
-                  <PopoverTrigger>
-                    <FlexButton title="Notes" icon={<ChatIcon />} />
-                  </PopoverTrigger>
-                  <PopoverContent>
-                    <PopoverArrow />
-                    <PopoverBody whiteSpace="pre-wrap">
-                      {item.notes}
-                    </PopoverBody>
-                  </PopoverContent>
-                </Popover>
-              ) : null}
-              {canEdit ? (
-                <>
-                  <EditButton onClick={editModel.open} />
-                  <IconButton
-                    aria-label={`Delete ${item.name}`}
-                    icon={<DeleteIcon />}
-                    onClick={deleteModal.open}
-                  />
-                </>
-              ) : !isFullyFulfilled ? (
-                <FulfillItemButton item={item} refetch={fulfillmentsRefetch} />
-              ) : null}
-            </HStack>
+            {isOwnCard ? <DragHandleIcon color="gray.500" /> : null}
           </VStack>
         </HStack>
-        <WishlistItemModal
-          open={editModalOpen}
-          setOpen={editModel.set}
-          title="Edit Item"
-          submitName="Save"
-          initialValues={item}
-          onSubmit={onEdit}
-        />
-        <ViewFulfillmentsModal
-          open={fulfillmentModalOpen}
-          setOpen={fulfillmentModal.set}
-          item={item}
-          refetch={fulfillmentsRefetch}
-        />
-        <ConfirmationModal
-          open={deleteModalOpen}
-          setOpen={deleteModal.set}
-          title="Delete item?"
-          onConfirm={onDelete}
-        >
-          Are you sure you want to delete "{item.name}"?
-        </ConfirmationModal>
       </Flex>
     </ListItem>
   );
@@ -204,4 +147,6 @@ interface WishlistListItemProps {
   fulfillments?: Fulfillment[];
   refetch?: () => void;
   fulfillmentsRefetch?: () => void;
+  moveCard: (dragIndex: number, hoverIndex: number) => void;
+  index: number;
 }
