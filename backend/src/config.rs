@@ -1,9 +1,9 @@
 use rocket::{
-    figment::{
-        providers::{Env, Format, Serialized, Toml},
-        Figment, Profile,
-    },
     Config,
+    figment::{
+        Figment, Profile,
+        providers::{Env, Format, Serialized, Toml},
+    },
 };
 use serde::{Deserialize, Serialize};
 
@@ -74,7 +74,7 @@ impl AppConfig {
     }
 
     /// Get the application configuration.
-    pub fn get() -> Result<Self, rocket::figment::Error> {
-        AppConfig::figment().extract()
+    pub fn get() -> Result<Self, Box<rocket::figment::Error>> {
+        AppConfig::figment().extract().map_err(Box::new)
     }
 }

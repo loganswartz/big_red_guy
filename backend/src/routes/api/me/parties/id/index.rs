@@ -45,10 +45,10 @@ pub async fn put(
 ) -> RocketResult<Json<parties::Model>> {
     let party = parties::Entity::find_by_id(id).one(&*db).await?;
 
-    if let Some(row) = &party {
-        if row.owner_id != user.id {
-            bail_msg!("Not allowed to modify this party.");
-        }
+    if let Some(row) = &party
+        && row.owner_id != user.id
+    {
+        bail_msg!("Not allowed to modify this party.");
     }
     let id = match party {
         Some(model) => Set(model.id),

@@ -22,9 +22,12 @@ use big_red_guy::{
 };
 use migration::MigratorTrait;
 
+#[allow(clippy::result_large_err)]
 async fn run_migrations(rocket: Rocket<Build>) -> fairing::Result {
     let conn = &Db::fetch(&rocket).unwrap().conn;
-    let _ = migration::Migrator::up(conn, None).await;
+    let Ok(_) = migration::Migrator::up(conn, None).await else {
+        return Err(rocket);
+    };
 
     Ok(rocket)
 }
@@ -34,7 +37,7 @@ fn rocket() -> _ {
     let config = AppConfig::figment();
 
     // create an async task queue
-    let queue = TaskQueue::new();
+    let queue = TaskQueue::init();
 
     rocket::custom(config)
         .attach(AdHoc::config::<AppConfig>())

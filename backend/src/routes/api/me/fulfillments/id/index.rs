@@ -30,10 +30,10 @@ pub async fn put(
         .one(&*db)
         .await?;
 
-    if let Some(row) = &item {
-        if row.user_id != user.id {
-            bail_msg!("Fulfillment not found.");
-        }
+    if let Some(row) = &item
+        && row.user_id != user.id
+    {
+        bail_msg!("Fulfillment not found.");
     }
 
     let id = match item {

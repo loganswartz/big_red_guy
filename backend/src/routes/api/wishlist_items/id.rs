@@ -32,10 +32,10 @@ pub async fn put(
 ) -> RocketResult<Json<wishlist_items::Model>> {
     let item = wishlist_items::Entity::find_by_id(id).one(&*db).await?;
 
-    if let Some(row) = &item {
-        if row.owner_id != user.id {
-            bail_msg!("Not allowed to modify this item.");
-        }
+    if let Some(row) = &item
+        && row.owner_id != user.id
+    {
+        bail_msg!("Not allowed to modify this item.");
     }
 
     let id = match item {

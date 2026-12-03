@@ -1,7 +1,7 @@
 use migration::JoinType;
 use rocket::{delete, get, put, serde::json::Json};
 use rocket_db_pools::Connection;
-use sea_orm::{sea_query, ActiveValue::Set, ModelTrait};
+use sea_orm::{ActiveValue::Set, ModelTrait, sea_query};
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter, QuerySelect, RelationTrait};
 
 use crate::bail_msg;
@@ -66,13 +66,10 @@ pub async fn put(
     wishlist_party_assignments::Entity::insert(assignment)
         .on_conflict(
             // upsert
-            sea_query::OnConflict::columns(
-                vec![
-                    wishlist_party_assignments::Column::PartyId,
-                    wishlist_party_assignments::Column::WishlistId,
-                ]
-                .into_iter(),
-            )
+            sea_query::OnConflict::columns(vec![
+                wishlist_party_assignments::Column::PartyId,
+                wishlist_party_assignments::Column::WishlistId,
+            ])
             .do_nothing()
             .to_owned(),
         )

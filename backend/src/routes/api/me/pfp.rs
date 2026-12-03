@@ -3,7 +3,7 @@ use rocket::form::Form;
 use rocket::fs::TempFile;
 use rocket::http::MediaType;
 use rocket::serde::json::Json;
-use rocket::{put, FromForm};
+use rocket::{FromForm, put};
 use rocket_db_pools::Connection;
 use sea_orm::{ActiveModelTrait, Set};
 use tokio::fs;
@@ -34,7 +34,7 @@ pub async fn put(
     db: Connection<Db>,
     mut form: Form<Upload<'_>>,
 ) -> RocketResult<Json<SanitizedUser>> {
-    let allowed = vec![
+    let allowed = [
         MediaType::PNG,
         MediaType::JPEG,
         MediaType::GIF,

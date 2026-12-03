@@ -27,10 +27,10 @@ pub async fn post(
         .await?;
 
     let Some(user) = found else {
-        return Ok(Json(AuthResponse { success: true }))
+        return Ok(Json(AuthResponse { success: true }));
     };
 
-    let job = Box::new(SendPasswordResetEmail::new(&*db, &user));
+    let job = Box::new(SendPasswordResetEmail::new(&db, &user));
     let success = queue.try_push(job).is_ok();
     if !success {
         println!("Failed to queue job");

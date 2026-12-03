@@ -1,6 +1,6 @@
 use rocket::{put, serde::json::Json};
 use rocket_db_pools::Connection;
-use sea_orm::{sea_query, ActiveValue::Set};
+use sea_orm::{ActiveValue::Set, sea_query};
 use sea_orm::{ColumnTrait, EntityTrait, QueryFilter};
 use serde::Deserialize;
 
@@ -45,13 +45,10 @@ pub async fn put(
     party_memberships::Entity::insert(assignment)
         .on_conflict(
             // upsert
-            sea_query::OnConflict::columns(
-                vec![
-                    party_memberships::Column::PartyId,
-                    party_memberships::Column::UserId,
-                ]
-                .into_iter(),
-            )
+            sea_query::OnConflict::columns(vec![
+                party_memberships::Column::PartyId,
+                party_memberships::Column::UserId,
+            ])
             .do_nothing()
             .to_owned(),
         )

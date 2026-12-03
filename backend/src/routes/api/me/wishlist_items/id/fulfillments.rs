@@ -74,7 +74,7 @@ pub async fn get(
                 editable: tuple
                     .1
                     .to_owned()
-                    .map_or(false, |fulfiller| fulfiller.id == user.id),
+                    .is_some_and(|fulfiller| fulfiller.id == user.id),
             })
             .collect(),
     )))

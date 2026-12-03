@@ -34,11 +34,11 @@ pub async fn post(
         .await
     else {
         // we want to avoid leaking the reason for failure
-        return Ok(Json(AuthResponse { success: false }))
+        return Ok(Json(AuthResponse { success: false }));
     };
 
     // validated
-    let success = user.set_password(values.password, &*db).await.is_ok();
+    let success = user.set_password(values.password, &db).await.is_ok();
     // events are one-time use
     event.delete(&*db).await?;
 

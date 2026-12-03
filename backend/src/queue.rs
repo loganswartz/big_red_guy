@@ -25,7 +25,7 @@ pub struct TaskQueue {}
 
 impl TaskQueue {
     /// Create a new task queue and spawn workers to process tasks.
-    pub fn new() -> Arc<Queue> {
+    pub fn init() -> Arc<Queue> {
         Arc::new(Queue::new(TASK_COUNT))
     }
 
